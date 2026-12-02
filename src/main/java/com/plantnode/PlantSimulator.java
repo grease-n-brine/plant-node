@@ -1,27 +1,41 @@
 package com.plantnode;
 
+import com.plantnode.model.PlantParameters;
 import java.util.Random;
 
 public final class PlantSimulator {
     private final Random random;
+    private final PlantParameters parameters;
     private double timeSeconds;
     private double controlSignal;
     private double temperatureC;
     private double pressureKpa;
     private double flowRate;
 
-    public PlantSimulator(Random random) {
+    public PlantSimulator(Random random, PlantParameters parameters) {
+        if (random == null) {
+            throw new IllegalArgumentException("random must not be null");
+        }
+        if (parameters == null) {
+            throw new IllegalArgumentException("parameters must not be null");
+        }
         this.random = random;
-        temperatureC = 22.0;
-        pressureKpa = 101.3;
-        flowRate = 0.25;
+        this.parameters = parameters;
+        reset();
+    }
+
+    public PlantSimulator(Random random) {
+        this(random, PlantParameters.nominal());
     }
 
     public PlantSimulator() {
-        this(new Random());
+        this(new Random(), PlantParameters.nominal());
     }
 
     public synchronized void setControlSignal(double controlSignal) {
+        if (!Double.isFinite(controlSignal)) {
+            throw new IllegalArgumentException("control signal must be finite");
+        }
         this.controlSignal = clamp(controlSignal, 0.0, 100.0);
     }
 
@@ -30,23 +44,31 @@ public final class PlantSimulator {
     }
 
     public synchronized PlantState step(double dtSeconds) {
+        if (!Double.isFinite(dtSeconds) || dtSeconds <= 0.0) {
+            throw new IllegalArgumentException("time step must be positive and finite");
+        }
+
         timeSeconds += dtSeconds;
 
-        double temperatureTarget = 22.0 + 0.48 * controlSignal;
-        double pressureTarget = 101.3 + 0.16 * controlSignal;
-        double flowTarget = 0.25 + 0.0045 * controlSignal;
+        double temperatureTarget = 22.0 + parameters.temperatureGain() * controlSignal;
+        double pressureTarget = 101.3 + parameters.pressureGain() * controlSignal;
+        double flowTarget = 0.25 + parameters.flowGain() * controlSignal;
 
-        temperatureC += (temperatureTarget - temperatureC) * (1.0 - Math.exp(-0.18 * dtSeconds));
-        pressureKpa += (pressureTarget - pressureKpa) * (1.0 - Math.exp(-0.45 * dtSeconds));
-        flowRate += (flowTarget - flowRate) * (1.0 - Math.exp(-0.7 * dtSeconds));
+        temperatureC += (temperatureTarget - temperatureC)
+                * firstOrderResponse(parameters.temperatureTimeConstant(), dtSeconds);
+        pressureKpa += (pressureTarget - pressureKpa)
+                * firstOrderResponse(parameters.pressureTimeConstant(), dtSeconds);
+        flowRate += (flowTarget - flowRate)
+                * firstOrderResponse(parameters.flowTimeConstant(), dtSeconds);
 
-        temperatureC += random.nextGaussian() * 0.015 * dtSeconds;
-        pressureKpa += random.nextGaussian() * 0.020 * dtSeconds;
-        flowRate += random.nextGaussian() * 0.001 * dtSeconds;
+        temperatureC += random.nextGaussian() * parameters.temperatureNoise() * Math.sqrt(dtSeconds);
+        pressureKpa += random.nextGaussian() * parameters.pressureNoise() * Math.sqrt(dtSeconds);
+        flowRate += random.nextGaussian() * parameters.flowNoise() * Math.sqrt(dtSeconds);
 
-        double outputNoise = random.nextGaussian() * 0.03;
+        flowRate = clamp(flowRate, parameters.minimumFlow(), Double.MAX_VALUE);
+        double outputNoise = random.nextGaussian() * parameters.outputNoise();
         return new PlantState(timeSeconds, controlSignal,
-                temperatureC, pressureKpa, clamp(flowRate, 0.0, Double.MAX_VALUE), outputNoise);
+                temperatureC, pressureKpa, flowRate, outputNoise);
     }
 
     public synchronized void reset() {
@@ -55,6 +77,10 @@ public final class PlantSimulator {
         temperatureC = 22.0;
         pressureKpa = 101.3;
         flowRate = 0.25;
+    }
+
+    private static double firstOrderResponse(double timeConstant, double dtSeconds) {
+        return 1.0 - Math.exp(-dtSeconds / timeConstant);
     }
 
     private static double clamp(double value, double minimum, double maximum) {
