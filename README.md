@@ -1,4 +1,4 @@
-# plant-node
+# Plant Node
 
 Plant Node is a Java Swing application for observing noisy plant dynamics in real time. It provides a configurable control signal and presents temperature, pressure, and flow response while the simulation is running.
 
