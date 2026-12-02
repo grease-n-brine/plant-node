@@ -1,13 +1,17 @@
 package com.plantnode;
 
+import com.plantnode.export.CsvExporter;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.nio.file.Path;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.SwingConstants;
@@ -22,7 +26,10 @@ public final class PlantNodeFrame extends JFrame {
     private final JLabel flowValue = metricLabel("0.250");
     private final JLabel controlValue = new JLabel("0%", SwingConstants.RIGHT);
     private final JSlider controlSlider = new JSlider(0, 100, 0);
+    private final JButton pauseButton = new JButton("Pause");
     private final JButton resetButton = new JButton("Reset");
+    private final JButton exportButton = new JButton("Export CSV");
+    private final Timer timer;
 
     public PlantNodeFrame() {
         super("Plant Node — Dynamics Simulator");
@@ -35,7 +42,7 @@ public final class PlantNodeFrame extends JFrame {
         add(buildControlPanel(), BorderLayout.WEST);
         add(buildChartPanel(), BorderLayout.CENTER);
 
-        Timer timer = new Timer(100, event -> updateSimulation());
+        timer = new Timer(100, event -> updateSimulation());
         timer.start();
 
         controlSlider.addChangeListener(event -> {
@@ -43,11 +50,9 @@ public final class PlantNodeFrame extends JFrame {
             controlValue.setText(value + "%");
             simulator.setControlSignal(value);
         });
-        resetButton.addActionListener(event -> {
-            controlSlider.setValue(0);
-            simulator.reset();
-            history.clear();
-        });
+        pauseButton.addActionListener(event -> togglePause());
+        resetButton.addActionListener(event -> resetSimulation());
+        exportButton.addActionListener(event -> exportHistory());
     }
 
     private JPanel buildControlPanel() {
@@ -80,8 +85,13 @@ public final class PlantNodeFrame extends JFrame {
         top.add(sliderPanel, BorderLayout.CENTER);
         top.add(values, BorderLayout.SOUTH);
 
+        JPanel actions = new JPanel(new GridLayout(3, 1, 6, 6));
+        actions.add(pauseButton);
+        actions.add(resetButton);
+        actions.add(exportButton);
+
         panel.add(top, BorderLayout.NORTH);
-        panel.add(resetButton, BorderLayout.SOUTH);
+        panel.add(actions, BorderLayout.SOUTH);
         return panel;
     }
 
@@ -109,6 +119,44 @@ public final class PlantNodeFrame extends JFrame {
         JLabel label = new JLabel(text, SwingConstants.RIGHT);
         label.setFont(label.getFont().deriveFont(Font.BOLD, 16f));
         return label;
+    }
+
+    private void togglePause() {
+        if (timer.isRunning()) {
+            timer.stop();
+            pauseButton.setText("Resume");
+        } else {
+            timer.start();
+            pauseButton.setText("Pause");
+        }
+    }
+
+    private void resetSimulation() {
+        controlSlider.setValue(0);
+        simulator.reset();
+        history.clear();
+        temperatureValue.setText("22.00 °C");
+        pressureValue.setText("101.30 kPa");
+        flowValue.setText("0.250");
+        chart.repaint();
+    }
+
+    private void exportHistory() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new java.io.File("plant-node.csv"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        Path destination = chooser.getSelectedFile().toPath();
+        try {
+            CsvExporter.export(history.snapshot(), destination);
+            JOptionPane.showMessageDialog(this, "Simulation data exported.",
+                    "Export Complete", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception exception) {
+            JOptionPane.showMessageDialog(this, exception.getMessage(),
+                    "Export Failed", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void updateSimulation() {
