@@ -1,11 +1,11 @@
 package com.plantnode;
 
-import com.plantnode.export.CsvExporter;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.nio.file.Path;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -16,6 +16,8 @@ import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
+
+import com.plantnode.export.CsvExporter;
 
 public final class PlantNodeFrame extends JFrame {
     private final PlantSimulator simulator = new PlantSimulator();

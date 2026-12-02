@@ -1,13 +1,14 @@
 package com.plantnode.export;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.plantnode.PlantState;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import com.plantnode.PlantState;
 
 class CsvExporterTest {
     @TempDir
