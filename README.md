@@ -10,7 +10,6 @@ Plant Node is a Java Swing application for observing noisy plant dynamics in rea
 - Live temperature, pressure, and flow chart
 - Pause, resume, reset, and CSV export controls
 - Configurable plant gains and time constants
-- Maven build and JUnit test coverage
 
 ## Architecture
 
