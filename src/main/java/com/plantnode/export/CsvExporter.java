@@ -1,6 +1,5 @@
 package com.plantnode.export;
 
-import com.plantnode.PlantState;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -8,6 +7,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+
+import com.plantnode.PlantState;
 
 public final class CsvExporter {
     private CsvExporter() {

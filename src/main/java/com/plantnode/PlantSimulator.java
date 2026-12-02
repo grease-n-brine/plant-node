@@ -1,7 +1,8 @@
 package com.plantnode;
 
-import com.plantnode.model.PlantParameters;
 import java.util.Random;
+
+import com.plantnode.model.PlantParameters;
 
 public final class PlantSimulator {
     private final Random random;
